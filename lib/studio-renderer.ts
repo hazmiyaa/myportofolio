@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { motionPreference } from "./motion-pref"
 
 type Frame = (seconds: number, delta: number) => void
 
@@ -7,7 +8,7 @@ function stage(canvas: HTMLCanvasElement, scene: THREE.Scene, camera: THREE.Pers
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" })
   renderer.setClearColor(0, 0)
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
-  const preference = matchMedia("(prefers-reduced-motion: reduce)")
+  const preference = motionPreference()
   let visible = false
   let frame = 0
   let previous = 0
@@ -108,43 +109,71 @@ export function startStudio(canvas: HTMLCanvasElement) {
   }
 }
 
+/** Rounded-rectangle plane with 0..1 UVs, so a texture fills it edge to edge. */
+function roundedCard(width: number, height: number, radius: number) {
+  const x = -width / 2, y = -height / 2, r = radius
+  const shape = new THREE.Shape()
+  shape.moveTo(x + r, y)
+  shape.lineTo(x + width - r, y)
+  shape.quadraticCurveTo(x + width, y, x + width, y + r)
+  shape.lineTo(x + width, y + height - r)
+  shape.quadraticCurveTo(x + width, y + height, x + width - r, y + height)
+  shape.lineTo(x + r, y + height)
+  shape.quadraticCurveTo(x, y + height, x, y + height - r)
+  shape.lineTo(x, y + r)
+  shape.quadraticCurveTo(x, y, x + r, y)
+  const geometry = new THREE.ShapeGeometry(shape, 10)
+  const pos = geometry.attributes.position, uv = geometry.attributes.uv
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - x) / width, (pos.getY(i) - y) / height)
+  uv.needsUpdate = true
+  return geometry
+}
+
 export function startDeck(canvas: HTMLCanvasElement, images: string[], mode: "video" | "game", ready: () => void) {
   const scene = new THREE.Scene()
-  scene.fog = new THREE.Fog(0x101c2a, 10, 17)
+  scene.fog = new THREE.Fog(0x070e1d, 7.5, 13)
   const camera = new THREE.PerspectiveCamera(30, 1, .1, 30)
-  camera.position.set(0, .16, 6.35)
-  camera.lookAt(0, -.06, 0)
-  scene.add(new THREE.HemisphereLight(0xe1f6ff, 0x253347, 2.4))
-  const key = new THREE.DirectionalLight(0xffffff, 2.2)
+  camera.position.set(0, .22, 6.35)
+  camera.lookAt(0, -.04, 0)
+  scene.add(new THREE.HemisphereLight(0xdbe6ff, 0x0c1628, 2))
+  const key = new THREE.DirectionalLight(0xffffff, 1.6)
   key.position.set(-2, 5, 4)
   scene.add(key)
-  const accent = mode === "game" ? 0x73e1ff : 0xff9d5c
-  const caseDepth = mode === "game" ? .22 : .045
-  const caseHeight = mode === "game" ? 2.18 : 2.4
-  const frameMaterial = new THREE.MeshStandardMaterial({ color: mode === "game" ? 0x284358 : 0x161c24, metalness: .65, roughness: .36 })
-  const trim = new THREE.MeshBasicMaterial({ color: accent })
-  const caseShape = new THREE.BoxGeometry(3.72, caseHeight, caseDepth)
-  const artwork = new THREE.PlaneGeometry(3.54, 1.99)
-  const sprocket = new THREE.PlaneGeometry(.115, .057)
-  const ink = new THREE.MeshBasicMaterial({ color: 0x8d9dac })
-  const strip = new THREE.BoxGeometry(.047, caseHeight * .89, .028)
+  // site palette: --blue-hi for video, --teal for games, navy frames
+  const accent = new THREE.Color(mode === "game" ? 0x78dcc8 : 0x8ab4ff)
+  // smooth cards: one rounded 16:9 face, a hairline rim behind it, no frame
+  const artwork = roundedCard(3.6, 2.025, .16)
+  const edge = roundedCard(3.63, 2.055, .175)
+  const shadow = new THREE.PlaneGeometry(3.4, .9)
+  const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .32, depthWrite: false })
   let disposed = false
   const loader = new THREE.TextureLoader()
   const textures: THREE.Texture[] = []
   let destination = 0, position = 0
   const objects: THREE.Group[] = []
+  const looks: { display: THREE.MeshBasicMaterial; glow: THREE.MeshBasicMaterial }[] = []
+  const dim = new THREE.Color()
   const view = stage(canvas, scene, camera, (seconds,delta) => {
     position = THREE.MathUtils.damp(position, destination, 8, delta)
     objects.forEach((group,index) => {
       const angle = (index-position) * Math.PI * 2 / images.length
-      group.position.set(Math.sin(angle)*3.35, Math.cos(angle)*.04 + Math.sin(seconds*.7)*.025, (Math.cos(angle)-1)*2.45)
-      group.rotation.set(-.045, -Math.sin(angle)*.69, Math.sin(angle)*.055)
+      group.position.set(Math.sin(angle)*3.35, Math.cos(angle)*.04 + Math.sin(seconds*.7 + index)*.02, (Math.cos(angle)-1)*2.45)
+      group.rotation.set(-.03, -Math.sin(angle)*.69, 0)
+      // the front card is lit and outlined, the rest sink back into the navy
+      const front = Math.pow(Math.max(0, Math.cos(angle)), 6)
+      const { display, glow } = looks[index]
+      display.color.copy(dim.setRGB(.42, .48, .62).lerp(new THREE.Color(1, 1, 1), front))
+      glow.opacity = .06 + front * .5
     })
   })
   images.forEach((image, index) => {
     const group = new THREE.Group()
-    group.add(new THREE.Mesh(caseShape, frameMaterial))
+    const glow = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .1, depthWrite: false })
+    const outline = new THREE.Mesh(edge, glow)
+    outline.position.z = -.004
+    group.add(outline)
     const display = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+    looks.push({ display, glow })
     const texture = loader.load(image, loaded => {
       if (disposed) return
       const aspect = loaded.image.width / loaded.image.height
@@ -159,28 +188,15 @@ export function startDeck(canvas: HTMLCanvasElement, images: string[], mode: "vi
     texture.colorSpace = THREE.SRGBColorSpace
     textures.push(texture)
     const face = new THREE.Mesh(artwork, display)
-    face.position.z = caseDepth / 2 + .004
+    face.position.z = 0
     group.add(face)
-    if (mode === "video") {
-      const holes = new THREE.InstancedMesh(sprocket, ink, 26)
-      const matrix = new THREE.Matrix4()
-      for (let i = 0; i < 26; i++) {
-        holes.setMatrixAt(i, matrix.makeTranslation(-1.58 + (i % 13)*.264, i < 13 ? 1.095 : -1.095, .032))
-      }
-      group.add(holes)
-    } else {
-      const spine = new THREE.Mesh(strip, trim)
-      spine.position.set(-1.81,0,caseDepth/2)
-      group.add(spine)
-    }
+    const floor = new THREE.Mesh(shadow, shadowMaterial)
+    floor.rotation.x = -Math.PI / 2
+    floor.position.y = -1.32
+    group.add(floor)
     scene.add(group)
     objects.push(group)
   })
-  const grid = new THREE.GridHelper(24, 36, accent, 0x47637a)
-  grid.material.transparent = true
-  grid.material.opacity = .22
-  grid.position.y = -1.45
-  scene.add(grid)
   const raycaster = new THREE.Raycaster()
   return {
     select(index: number) {

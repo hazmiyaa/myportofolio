@@ -1,21 +1,20 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Clapperboard, Download, Gamepad2, House, Mail, Menu, UserRound, X } from "lucide-react"
+import { Download, Menu, X } from "lucide-react"
 import { LanguageSwitch, useLanguage } from "./language"
-import { BrandImage } from "./brand-image"
-import { ThemeToggle } from "./theme-toggle"
 
 const navigation = [
-  { href: "/", text: "Beranda", english: "Home", icon: House },
-  { href: "/videos", text: "Karya video", english: "Video work", icon: Clapperboard },
-  { href: "/games", text: "Game Roblox", english: "Roblox games", icon: Gamepad2 },
-  { href: "/#about", text: "Tentang saya", english: "About me", icon: UserRound },
-  { href: "/#contact", text: "Kontak", english: "Contact", icon: Mail },
+  { href: "/", text: "Beranda", english: "Overview" },
+  { href: "/videos", text: "Karya video", english: "Video work" },
+  { href: "/games", text: "Game Roblox", english: "Roblox games" },
+  { href: "/#about", text: "Profil", english: "Profile" },
+  { href: "/#contact", text: "Kontak", english: "Contact" },
 ]
 
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect
 
 export default function Header() {
   const { t, language } = useLanguage()
@@ -24,9 +23,12 @@ export default function Header() {
   const [open, setOpen] = useState(false)
   const [section, setSection] = useState("")
   const toggle = useRef<HTMLButtonElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  const indicator = useRef<HTMLSpanElement>(null)
+  const placed = useRef(false)
 
   useEffect(() => {
-    if (pathname !== "/") return
+    if (pathname !== "/") { setSection(""); return }
     function updateSection() {
       const line = Math.min(window.innerHeight * .45, 320)
       const sectionId = ["contact", "about"].find(id => {
@@ -45,27 +47,59 @@ export default function Header() {
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") { setOpen(false); toggle.current?.focus() }
     }
-    window.addEventListener("keydown",escape)
-    return () => window.removeEventListener("keydown",escape)
+    window.addEventListener("keydown", escape)
+    return () => window.removeEventListener("keydown", escape)
   }, [open])
 
   const active = pathname === "/" ? "/" + section : pathname
-  return <header className="sidebar">
-    <div className="brand-row">
-      <Link href="/" className="brand" onClick={()=>setOpen(false)} aria-label={t("Hazmiya, beranda", "Hazmiya, home")}>
-        <span className="brand-sign" aria-hidden="true"><i/><i/><i/></span>Hazmiya<span className="brand-period">.</span>
+
+  // sliding pill under the active link
+  const place = useCallback(() => {
+    const bar = indicator.current, container = nav.current
+    if (!bar || !container) return
+    const link = container.querySelector<HTMLElement>("a[aria-current]")
+    if (!link || !link.offsetWidth) { bar.classList.remove("on"); return }
+    if (!placed.current) bar.style.transition = "none"
+    bar.style.width = `${link.offsetWidth}px`
+    bar.style.transform = `translateX(${link.offsetLeft}px)`
+    bar.classList.add("on")
+    if (!placed.current) { void bar.offsetWidth; bar.style.transition = ""; placed.current = true }
+  }, [])
+  useIsoLayoutEffect(() => { place() }, [active, language, place])
+  useEffect(() => {
+    window.addEventListener("resize", place)
+    document.fonts?.ready.then(place)
+    return () => window.removeEventListener("resize", place)
+  }, [place])
+
+  const links = (className: string) => navigation.map(({ href, text, english }, i) => (
+    <Link key={href} href={href} className={className} style={{ "--ni": i } as React.CSSProperties}
+      aria-current={href === active ? (href.includes("#") ? "location" : "page") : undefined}
+      onClick={() => setOpen(false)}>{t(text, english)}</Link>
+  ))
+
+  return <header className="topbar">
+    <div className="topbar-inner">
+      <Link href="/" className="wordmark" onClick={() => setOpen(false)} aria-label={t("Hazmiya, beranda", "Hazmiya, home")}>
+        <span>hazmiya<span className="dot">.</span></span>
+        <span className="tag">video · roblox</span>
       </Link>
-      <div className="mobile-actions"><LanguageSwitch/><ThemeToggle/><button type="button" className="menu-toggle" ref={toggle} onClick={()=>setOpen(!open)} aria-label={open ? t("Tutup menu", "Close menu") : t("Buka menu", "Open menu")} aria-controls="side-content" aria-expanded={open}>{open ? <X/> : <Menu/>}</button></div>
-    </div>
-    <div id="side-content" className={open ? "side-content open" : "side-content"}>
-      <nav aria-label={t("Navigasi utama", "Main navigation")} className="side-nav">{navigation.map(({href, text, english, icon: Icon}) => (
-        <Link key={href} href={href} aria-current={href===active ? (href.includes("#") ? "location" : "page") : undefined} onClick={()=>setOpen(false)}><Icon size={18}/>{t(text, english)}</Link>
-      ))}</nav>
-      <div className="side-bottom">
-        <a className="download-link" href={cv} download><Download size={16}/>{t("Unduh CV", "Download CV")}</a>
-        <div className="side-tools"><LanguageSwitch/><a href="https://www.instagram.com/dikikul/" aria-label="Instagram Dicky"><BrandImage name="Instagram"/></a><a href="https://www.linkedin.com/in/hazmiya/" aria-label="LinkedIn Dicky"><BrandImage name="LinkedIn"/></a><ThemeToggle/></div>
-        <Link className="mini-profile" href="/#about" onClick={()=>setOpen(false)}><img src="/portrait.webp" alt="" width={38} height={38}/><span><strong>Dicky Hazmi</strong><small>Pamulang, Indonesia</small></span></Link>
+      <nav ref={nav} aria-label={t("Navigasi utama", "Main navigation")} className="main-nav">
+        <span ref={indicator} className="nav-indicator" aria-hidden="true"/>
+        {links("nav-btn")}
+      </nav>
+      <div className="top-tools">
+        <LanguageSwitch/>
+        <a className="cv-btn" href={cv} download><Download size={14} aria-hidden="true"/><span>CV</span></a>
+        <button type="button" className="menu-toggle" ref={toggle} onClick={() => setOpen(!open)}
+          aria-label={open ? t("Tutup menu", "Close menu") : t("Buka menu", "Open menu")} aria-controls="mobile-panel" aria-expanded={open}>
+          {open ? <X size={20}/> : <Menu size={20}/>}
+        </button>
       </div>
+    </div>
+    <div id="mobile-panel" className={open ? "mobile-panel open" : "mobile-panel"}>
+      <nav aria-label={t("Navigasi seluler", "Mobile navigation")}>{links("mp-link")}</nav>
+      <div className="mp-tools"><LanguageSwitch/><a className="cv-btn" href={cv} download><Download size={14} aria-hidden="true"/><span>{t("Unduh CV", "Download CV")}</span></a></div>
     </div>
   </header>
 }

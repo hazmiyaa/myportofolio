@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { motionPreference } from "@/lib/motion-pref"
 
 export function StudioMotion() {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const target = canvas.current!
-    const preference = matchMedia("(prefers-reduced-motion: reduce)")
+    const preference = motionPreference()
     let version = 0
     let stop: (()=>void) | undefined
     function sync() {

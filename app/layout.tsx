@@ -7,6 +7,8 @@ import Header from "@/components/header"
 import Footer from "@/components/footer"
 import { Copy, LanguageProvider } from "@/components/language"
 import { requestLanguage } from "@/lib/request-language"
+import { SiteMotion } from "@/components/site-motion"
+import { motionBootScript } from "@/lib/motion-boot"
 
 export async function generateMetadata(): Promise<Metadata> {
   const english = await requestLanguage() === "en"
@@ -18,10 +20,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const language = await requestLanguage()
-  return <html lang={language} suppressHydrationWarning><body><LanguageProvider initial={language}>
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+  return <html lang={language} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <head><meta name="theme-color" content="#050913"/><script dangerouslySetInnerHTML={{ __html: motionBootScript }}/></head>
+    <body><LanguageProvider initial={language}>
+    <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" enableSystem={false}>
       <a href="#main" className="skip-link"><Copy id="Langsung ke konten" en="Skip to content"/></a>
-      <Header/><div className="content-area">{children}<Footer/></div>
+      <Header/>{children}<Footer/><SiteMotion/>
     </ThemeProvider></LanguageProvider>
   </body></html>
 }

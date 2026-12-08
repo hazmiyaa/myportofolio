@@ -1,0 +1,2 @@
+/** Runs before first paint: full motion is always on; reveal states fall back to visible if the motion script never loads. */
+export const motionBootScript = `(function(){try{var d=document.documentElement;d.classList.add("motion-ok");try{localStorage.removeItem("hz-motion")}catch(e){}setTimeout(function(){if(!d.classList.contains("motion-ready"))d.classList.add("motion-fail")},3500)}catch(e){}})()`
