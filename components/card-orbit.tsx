@@ -28,14 +28,12 @@ export function CardOrbit({ items }: { items: OrbitItem[] }) {
   const [flat, setFlat] = useState(false)
   const [playing, setPlaying] = useState<PortfolioVideo | null>(null)
 
-  // flat list on small screens and in reduced motion
+  // the orbit runs on every screen size; a flat list is only the reduced-motion fallback
   useEffect(() => {
-    const mq = matchMedia("(max-width: 720px)")
-    const sync = () => setFlat(mq.matches || motionReduced())
+    const sync = () => setFlat(motionReduced())
     sync()
-    mq.addEventListener("change", sync)
     window.addEventListener(MOTION_EVENT, sync)
-    return () => { mq.removeEventListener("change", sync); window.removeEventListener(MOTION_EVENT, sync) }
+    return () => window.removeEventListener(MOTION_EVENT, sync)
   }, [])
 
   useEffect(() => {
@@ -47,7 +45,7 @@ export function CardOrbit({ items }: { items: OrbitItem[] }) {
     let rx = 400, ry = 60, raf = 0, last = performance.now()
     let drag: { x: number; a: number; id: number } | null = null
 
-    const measure = () => { rx = Math.min(el.clientWidth * .4, 500); ry = Math.min(el.clientHeight * .1, 64) }
+    const measure = () => { rx = Math.min(el.clientWidth * (el.clientWidth < 600 ? .36 : .4), 500); ry = Math.min(el.clientHeight * .1, 64) }
     measure()
     function render() {
       let best = 0, bestZ = -2

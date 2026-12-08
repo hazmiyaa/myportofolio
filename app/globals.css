@@ -431,6 +431,13 @@ html.motion-reduced :is(.atmosphere, .scroll-cue) { display: none; }
   .media-grid, .game-grid, .game-grid.feature { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
+  .orbit { height: 400px; }
+  .orbit-card { --w: clamp(140px, 42vw, 180px); border-radius: 14px; }
+  .orbit::before { width: 92vw; }
+  .oc-body { padding: 4px 12px 14px; }
+  .oc-body strong { font-size: 13px; }
+  .orbit-dots { gap: 4px; }
+  .orbit-dots button { min-width: 40px; padding: 6px 8px; }
   .ww-plane { width: 230vw; height: 160%; }
   /* hero on phones: one centred block in the middle of the screen, calmer wall behind it */
   .cine-hero { min-height: calc(100svh - var(--topbar-h)); padding-top: 18px; }
