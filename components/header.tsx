@@ -82,7 +82,7 @@ export default function Header() {
     <div className="topbar-inner">
       <Link href="/" className="wordmark" onClick={() => setOpen(false)} aria-label={t("Hazmiya, beranda", "Hazmiya, home")}>
         <span>hazmiya<span className="dot">.</span></span>
-        <span className="tag">video · roblox</span>
+        <span className="tag">video production · game dev</span>
       </Link>
       <nav ref={nav} aria-label={t("Navigasi utama", "Main navigation")} className="main-nav">
         <span ref={indicator} className="nav-indicator" aria-hidden="true"/>

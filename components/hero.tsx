@@ -53,7 +53,7 @@ export default function Hero({ meta, wall }: { meta: string; wall: string[] }) {
     <div className="cine-grid" aria-hidden="true"/>
 
     <div className="cine-top fade-intro" style={d(200)}>
-      <span className="live">{t("Portofolio", "Portfolio")} 2026 · <span className="cine-city">Pamulang, </span>{t("Tangerang Selatan", "South Tangerang")}</span>
+      <span className="live">{t("Terbuka untuk proyek baru", "Open for new projects")} · 2026</span>
       <span className="cine-meta">{meta}</span>
     </div>
 
