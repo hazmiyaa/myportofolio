@@ -23,6 +23,16 @@ type ClientProject = (typeof clientProjects)[number]["projects"][number]
 
 export function clientVideo(project: ClientProject, client: string): PortfolioVideo {
   const url = new URL(project.videoUrl)
+  if (url.hostname.endsWith("instagram.com")) {
+    // Instagram reel: portrait embed, cover saved locally (the CDN links expire).
+    const code = url.pathname.split("/").filter(Boolean).pop()
+    return {
+      title: project.title, platform: "Instagram", url: project.videoUrl,
+      thumbnail: `/media/ig-${code}.webp`,
+      embedUrl: `https://www.instagram.com/reel/${code}/embed`,
+      handle: client, caption: project.description, portrait: true,
+    }
+  }
   const id = url.hostname === "youtu.be" ? url.pathname.slice(1) : url.searchParams.get("v")
   const seconds = parseInt(url.searchParams.get("t") ?? "", 10)
   const source = project.description.match(/https?:\/\/[^\s]+/)?.[0]

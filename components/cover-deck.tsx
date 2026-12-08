@@ -19,6 +19,8 @@ export function CoverDeck({ items, mode }: { items: DeckItem[]; mode: "video" | 
   const selected = useRef(0)
   const touch = useRef<number | null>(null)
   const action = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const hold = useRef(false)
   const item = items[index]
   function step(amount: number) { setIndex(current => (current + amount + items.length) % items.length) }
   useEffect(()=>{
@@ -32,12 +34,26 @@ export function CoverDeck({ items, mode }: { items: DeckItem[]; mode: "video" | 
     return ()=>{active=false; api.current?.dispose(); api.current=undefined}
   },[items,mode])
   useEffect(()=>{ selected.current=index; api.current?.select(index) },[index])
+  // auto-advance like the home orbit; pauses while hovered, touched, focused, off-screen or in a hidden tab
+  useEffect(()=>{
+    const el = root.current
+    if (!el || items.length < 2) return
+    let visible = false
+    const io = new IntersectionObserver(([entry])=>{ visible = entry.isIntersecting }, { threshold: .4 })
+    io.observe(el)
+    const timer = window.setInterval(()=>{
+      if (visible && !hold.current && !document.hidden && !el.querySelector(":focus-visible")) step(1)
+    }, 3800)
+    return ()=>{ io.disconnect(); window.clearInterval(timer) }
+  },[items.length])
 
-  return <div className={`deck deck-${mode}`} role="region" aria-label={mode==="game" ? t("Pilihan game 3D", "3D game gallery") : t("Filmstrip video 3D", "3D video gallery")}
+  return <div ref={root} className={`deck deck-${mode}`} role="region"
+    onPointerEnter={e=>{ if(e.pointerType==="mouse") hold.current=true }} onPointerLeave={()=>{ hold.current=false }} aria-label={mode==="game" ? t("Pilihan game 3D", "3D game gallery") : t("Filmstrip video 3D", "3D video gallery")}
     onKeyDown={e=>{ if(e.key==="ArrowLeft" || e.key==="ArrowRight") { e.preventDefault(); step(e.key==="ArrowLeft" ? -1 : 1) } }}>
-    <div className="deck-viewport" onPointerDown={e=>{touch.current=e.clientX; e.currentTarget.setPointerCapture(e.pointerId)}}
-      onPointerCancel={()=>{touch.current=null}}
+    <div className="deck-viewport" onPointerDown={e=>{hold.current=true; touch.current=e.clientX; e.currentTarget.setPointerCapture(e.pointerId)}}
+      onPointerCancel={()=>{touch.current=null; if(!matchMedia("(hover: hover)").matches) hold.current=false}}
       onPointerUp={e=>{
+        if(!matchMedia("(hover: hover)").matches) hold.current=false
         if(touch.current===null) return
         const distance = e.clientX-touch.current
         touch.current=null

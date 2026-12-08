@@ -1,5 +1,66 @@
 export const clientProjects = [
     {
+      id: "istimewa",
+      label: "FILM ISTIMEWA",
+      projects: [
+        {
+          title: "ISTIMEWA · Teaser perdana",
+          description: "Okt 2025 · teaser pertama Film Istimewa",
+          videoUrl: "https://www.instagram.com/reel/DPgWtbjEyZ8/",
+        },
+        {
+          title: "ISTIMEWA · Segera tayang",
+          description: "Jul 2026 · pengumuman segera tayang",
+          videoUrl: "https://www.instagram.com/reel/Dae_WcezPc0/",
+        },
+        {
+          title: "ISTIMEWA · Official Trailer",
+          description: "Agu 2026 · official trailer di CINEMA 21",
+          videoUrl: "https://www.youtube.com/watch?v=Fjg4whNQH-Y",
+        },
+        {
+          title: "ISTIMEWA · Roadshow",
+          description: "Agu 2026 · pelukan istimewa di roadshow kota",
+          videoUrl: "https://www.instagram.com/reel/Dci27yZR-hD/",
+        },
+        {
+          title: "ISTIMEWA · Special screening",
+          description: "Sep 2026 · reaksi penonton screening",
+          videoUrl: "https://www.instagram.com/reel/Dc3ImlzTaj8/",
+        },
+        {
+          title: "ISTIMEWA · Gala Premiere",
+          description: "8 Sep 2026 · malam gala premiere",
+          videoUrl: "https://www.instagram.com/reel/DdBPnUoTuSj/",
+        },
+        {
+          title: "ISTIMEWA · 3 hari lagi",
+          description: "14 Sep 2026 · hitung mundur penayangan",
+          videoUrl: "https://www.instagram.com/reel/DdQ4p7rz6As/",
+        },
+        {
+          title: "ISTIMEWA · Besok tayang",
+          description: "16 Sep 2026 · sehari sebelum tayang di bioskop",
+          videoUrl: "https://www.instagram.com/reel/DdV6sahzFYD/",
+        },
+        {
+          title: "ISTIMEWA · Hari ke-2 tayang",
+          description: "19 Sep 2026 · 51.439 penonton di hari kedua",
+          videoUrl: "https://www.instagram.com/reel/DddDtq4z7IC/",
+        },
+        {
+          title: "ISTIMEWA · Malam minggu istimewa",
+          description: "19 Sep 2026 · penonton di bioskop",
+          videoUrl: "https://www.instagram.com/reel/DddKojBzVfD/",
+        },
+        {
+          title: "ISTIMEWA · Hari yang istimewa",
+          description: "Des 2026 · momen bersama penonton",
+          videoUrl: "https://www.instagram.com/reel/DghQjvUzVBP/",
+        },
+      ],
+    },
+    {
       id: "corporate",
       label: "DINAR CANDY",
       projects: [

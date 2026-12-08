@@ -373,6 +373,7 @@ img { max-width: 100%; }
 .video-modal h2 { font: 500 1.4rem/1.2 "Inter Variable", sans-serif; letter-spacing: -.03em; padding-right: 16px; color: var(--white); }
 .portrait-player, .wide-player { display: block; width: 100%; border: 0; border-radius: var(--r-sm); background: #03070f; }
 .portrait-player { height: min(60dvh, 700px); }
+.portrait-player.ig { height: min(78dvh, 760px); background: #fff; }
 .wide-player { aspect-ratio: 16 / 9; }
 .player-links { display: flex; flex-wrap: wrap; gap: 16px; }
 .player-links a { color: var(--blue-hi); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }

@@ -24,4 +24,4 @@ export const featuredClientVideos: FeaturedClientVideo[] = picks.flatMap(({ id, 
 
 /** Small 16:9 thumbnails of client work (no letterbox bars), one spread across every client. */
 export const clientThumbnails = clientProjects.flatMap(client => client.projects.slice(0, 4).map(project => clientVideo(project, client.label).thumbnail!.replace("hqdefault", "mqdefault")))
-  .filter((src, i, list) => list.indexOf(src) === i)
+  .filter((src, i, list) => src.includes("ytimg") && list.indexOf(src) === i)
